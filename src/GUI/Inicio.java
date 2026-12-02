@@ -2,23 +2,38 @@ package GUI;
 
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.EventQueue;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.Image;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 import Controlador.AdministradorControlador;
@@ -29,9 +44,76 @@ import Modelo.Empleado;
 public class Inicio extends JFrame {
 
 	private static final long serialVersionUID = 1L;
+	private static final int PUERTO_INSTANCIA_UNICA = 48721;
+	private static ServerSocket socketInstanciaUnica;
+
 	private JPanel contentPane;
 	private JTextField txt_dni;
 	private JPasswordField txtContrasenia;
+
+	public static void main(String[] args) {
+		if (!asegurarInstanciaUnica()) {
+			// Ya había una instancia abierta: se le avisó que pase al frente y salimos
+			System.exit(0);
+			return;
+		}
+
+		EventQueue.invokeLater(() -> {
+			try {
+				Inicio frame = new Inicio();
+				frame.setVisible(true);
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		});
+	}
+
+	private static boolean asegurarInstanciaUnica() {
+		try {
+			socketInstanciaUnica = new ServerSocket(PUERTO_INSTANCIA_UNICA, 10, InetAddress.getLoopbackAddress());
+			Thread hiloEscucha = new Thread(() -> {
+				while (!socketInstanciaUnica.isClosed()) {
+					try (Socket cliente = socketInstanciaUnica.accept();
+						 BufferedReader in = new BufferedReader(new InputStreamReader(cliente.getInputStream()))) {
+						String msg = in.readLine();
+						if ("TRAER_AL_FRENTE".equals(msg)) {
+							SwingUtilities.invokeLater(Inicio::traerVentanaActivaAlFrente);
+						}
+					} catch (Exception ignored) {
+					}
+				}
+			}, "Hilo-Instancia-Unica");
+			hiloEscucha.setDaemon(true);
+			hiloEscucha.start();
+			return true;
+		} catch (Exception e) {
+			// El puerto ya está ocupado: avisar a la instancia abierta que pase al frente
+			try (Socket s = new Socket(InetAddress.getLoopbackAddress(), PUERTO_INSTANCIA_UNICA);
+				 PrintWriter out = new PrintWriter(s.getOutputStream(), true)) {
+				out.println("TRAER_AL_FRENTE");
+			} catch (Exception ignored) {
+			}
+			return false;
+		}
+	}
+
+	private static void traerVentanaActivaAlFrente() {
+		for (Window w : Window.getWindows()) {
+			if (w instanceof JFrame && w.isVisible()) {
+				JFrame f = (JFrame) w;
+				if ((f.getExtendedState() & Frame.ICONIFIED) != 0) {
+					f.setExtendedState(f.getExtendedState() & ~Frame.ICONIFIED);
+				}
+				f.setVisible(true);
+				f.toFront();
+				f.requestFocus();
+				// Truco en Windows para forzar que pase por encima de otras ventanas
+				f.setAlwaysOnTop(true);
+				f.setAlwaysOnTop(false);
+				break;
+			}
+		}
+	}
 
 	public Inicio() {
 		setIconImage(Toolkit.getDefaultToolkit().getImage(Inicio.class.getResource("/imgenes/logo2.png")));
@@ -44,8 +126,7 @@ public class Inicio extends JFrame {
 		setContentPane(contentPane);
 		contentPane.setLayout(null);
 
-		JPanel panel = new JPanel();
-		panel.setBackground(new Color(227, 0, 10));
+		PanelFondoPatron panel = new PanelFondoPatron();
 		panel.setForeground(Color.WHITE);
 		panel.setBounds(0, 0, 420, 494);
 		contentPane.add(panel);
@@ -54,13 +135,11 @@ public class Inicio extends JFrame {
 		ImageIcon originalIcon = new ImageIcon(Inicio.class.getResource("/imgenes/logo hd.png"));
 		Image originalImage = originalIcon.getImage();
 
-		// Escalamos suavemente
 		Image scaledImage = originalImage.getScaledInstance(250, 250, Image.SCALE_SMOOTH);
 		ImageIcon iconoEscalado = new ImageIcon(scaledImage);
 
-		// Creamos el JLabel y lo ubicamos
 		JLabel label = new JLabel(iconoEscalado);
-		label.setBounds(82, 10, 250, 250); // estos valores ubican bien el logo
+		label.setBounds(82, 10, 250, 250);
 		panel.add(label);
 
 		JLabel lbl_dni = new JLabel("DNI");
@@ -84,52 +163,54 @@ public class Inicio extends JFrame {
 
 		JButton btn_IniciarSesion = new JButton("Iniciar Sesion");
 		btn_IniciarSesion.setIcon(new ImageIcon(Inicio.class.getResource("/imgenes/icono de inicio de sesion.png")));
-		btn_IniciarSesion.setBackground(new Color(240, 240, 240)); // gris claro
+		btn_IniciarSesion.setBackground(new Color(240, 240, 240));
 		btn_IniciarSesion.setForeground(Color.BLACK);
 		btn_IniciarSesion.setFocusPainted(false);
 		btn_IniciarSesion.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
 		btn_IniciarSesion.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-		// Animación al pasar el mouse (hover)
 		btn_IniciarSesion.addMouseListener(new MouseAdapter() {
 			public void mouseEntered(MouseEvent e) {
-				btn_IniciarSesion.setBackground(new Color(60, 63, 65)); // gris oscuro
+				btn_IniciarSesion.setBackground(new Color(60, 63, 65));
 				btn_IniciarSesion.setForeground(Color.WHITE);
 			}
 
 			public void mouseExited(MouseEvent e) {
-				btn_IniciarSesion.setBackground(new Color(240, 240, 240)); // gris claro
+				btn_IniciarSesion.setBackground(new Color(240, 240, 240));
 				btn_IniciarSesion.setForeground(Color.BLACK);
 			}
 		});
 		btn_IniciarSesion.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				String usuario = txt_dni.getText().trim(); // Este campo ahora representa "usuario"
+				String usuario = txt_dni.getText().trim();
 				@SuppressWarnings("deprecation")
 				String contrasenia = txtContrasenia.getText().trim();
 
 				EmpleadoControlador empleadoControlador = new EmpleadoControlador("Agencia.db");
 				AdministradorControlador adminControlador = new AdministradorControlador();
 
-				// Buscar si es admin
-				Administrador admin = adminControlador.buscarPorUsuarioYContrasenia(usuario, contrasenia);
-				if (admin != null) {
-					PantallaAdmin pantallaAdmin = new PantallaAdmin();
-					pantallaAdmin.setVisible(true);
-					dispose();
-					return;
-				}
+				try {
+					Administrador admin = adminControlador.buscarPorUsuarioYContrasenia(usuario, contrasenia);
+					if (admin != null) {
+						PantallaAdmin pantallaAdmin = new PantallaAdmin();
+						pantallaAdmin.setVisible(true);
+						dispose();
+						return;
+					}
 
-				// Buscar si es empleado (usa DNI)
-				Empleado empleado = empleadoControlador.buscarPorDniYContrasenia(usuario, contrasenia);
-				if (empleado != null) {
-					PantallaEmpleado pantallaEmpleado = new PantallaEmpleado(empleado);
-					pantallaEmpleado.setVisible(true);
-					dispose();
-					return;
-				}
+					Empleado empleado = empleadoControlador.buscarPorDniYContrasenia(usuario, contrasenia);
+					if (empleado != null) {
+						PantallaEmpleado pantallaEmpleado = new PantallaEmpleado(empleado);
+						pantallaEmpleado.setVisible(true);
+						dispose();
+						return;
+					}
 
-				JOptionPane.showMessageDialog(null, "Usuario o contraseña incorrectos");
+					JOptionPane.showMessageDialog(null, "Usuario o contraseña incorrectos");
+				} finally {
+					empleadoControlador.cerrarConexion();
+					adminControlador.cerrarConexion();
+				}
 			}
 		});
 		btn_IniciarSesion.setFont(new Font("Tahoma", Font.BOLD, 18));
@@ -142,5 +223,24 @@ public class Inicio extends JFrame {
 		txtContrasenia.setBounds(124, 358, 171, 27);
 		panel.add(txtContrasenia);
 
+		registrarAtajoConfiguracionBD();
+	}
+
+	private void registrarAtajoConfiguracionBD() {
+		AbstractAction accionAbrirConfig = new AbstractAction() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				DialogoConfiguracionBD dlg = new DialogoConfiguracionBD(Inicio.this);
+				dlg.setVisible(true);
+			}
+		};
+
+		getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+				.put(KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK), "abrirConfigBD");
+		getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+				.put(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK), "abrirConfigBD");
+		getRootPane().getActionMap().put("abrirConfigBD", accionAbrirConfig);
 	}
 }

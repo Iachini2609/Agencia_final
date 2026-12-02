@@ -8,23 +8,35 @@ public class Horarios {
     private int id;
     private int empleadoId;
     private LocalDate fecha;
-    private String turno; // Ej: "mañana", "tarde", etc.
+    private String turno;
     private LocalTime horaEntrada;
     private LocalTime horaSalida;
     private boolean feriado;
+    private String observaciones;
 
- // Constructor SIN ID (nuevo horario con feriado)
+    public Horarios() {
+        this.observaciones = "";
+    }
+
     public Horarios(int empleadoId, LocalDate fecha, String turno, LocalTime horaEntrada, LocalTime horaSalida, boolean feriado) {
+        this(empleadoId, fecha, turno, horaEntrada, horaSalida, feriado, "");
+    }
+
+    public Horarios(int empleadoId, LocalDate fecha, String turno, LocalTime horaEntrada, LocalTime horaSalida, boolean feriado, String observaciones) {
         this.empleadoId = empleadoId;
         this.fecha = fecha;
         this.turno = turno;
         this.horaEntrada = horaEntrada;
         this.horaSalida = horaSalida;
         this.feriado = feriado;
+        this.observaciones = observaciones != null ? observaciones : "";
     }
-    
- // Constructor CON ID (recuperado desde la base de datos)
+
     public Horarios(int id, int empleadoId, LocalDate fecha, String turno, LocalTime horaEntrada, LocalTime horaSalida, boolean feriado) {
+        this(id, empleadoId, fecha, turno, horaEntrada, horaSalida, feriado, "");
+    }
+
+    public Horarios(int id, int empleadoId, LocalDate fecha, String turno, LocalTime horaEntrada, LocalTime horaSalida, boolean feriado, String observaciones) {
         this.id = id;
         this.empleadoId = empleadoId;
         this.fecha = fecha;
@@ -32,79 +44,34 @@ public class Horarios {
         this.horaEntrada = horaEntrada;
         this.horaSalida = horaSalida;
         this.feriado = feriado;
+        this.observaciones = observaciones != null ? observaciones : "";
     }
-    public Horarios()
-    {
-    	
-    }
-    
-    // Constructor con ID (para cuando se recupera desde la base de datos)
+
     public Horarios(int id, int empleadoId, LocalDate fecha, String turno, LocalTime horaEntrada, LocalTime horaSalida) {
-        this.id = id;
-        this.empleadoId = empleadoId;
-        this.fecha = fecha;
-        this.turno = turno;
-        this.horaEntrada = horaEntrada;
-        this.horaSalida = horaSalida;
+        this(id, empleadoId, fecha, turno, horaEntrada, horaSalida, false, "");
     }
 
-    // Getters y Setters
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public int getId() {
-        return id;
-    }
+    public int getEmpleadoId() { return empleadoId; }
+    public void setEmpleadoId(int empleadoId) { this.empleadoId = empleadoId; }
 
-    public int getEmpleadoId() {
-        return empleadoId;
-    }
+    public LocalDate getFecha() { return fecha; }
+    public void setFecha(LocalDate fecha) { this.fecha = fecha; }
 
-    public void setEmpleadoId(int empleadoId) {
-        this.empleadoId = empleadoId;
-    }
+    public String getTurno() { return turno; }
+    public void setTurno(String turno) { this.turno = turno; }
 
-    public LocalDate getFecha() {
-        return fecha;
-    }
+    public LocalTime getHoraEntrada() { return horaEntrada; }
+    public void setHoraEntrada(LocalTime horaEntrada) { this.horaEntrada = horaEntrada; }
 
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
-    }
+    public LocalTime getHoraSalida() { return horaSalida; }
+    public void setHoraSalida(LocalTime horaSalida) { this.horaSalida = horaSalida; }
 
-    public String getTurno() {
-        return turno;
-    }
+    public boolean isFeriado() { return feriado; }
+    public void setFeriado(boolean feriado) { this.feriado = feriado; }
 
-    public void setTurno(String turno) {
-        this.turno = turno;
-    }
-
-    public LocalTime getHoraEntrada() {
-        return horaEntrada;
-    }
-
-    public void setHoraEntrada(LocalTime horaEntrada) {
-        this.horaEntrada = horaEntrada;
-    }
-
-    public LocalTime getHoraSalida() {
-        return horaSalida;
-    }
-
-    public void setHoraSalida(LocalTime horaSalida) {
-        this.horaSalida = horaSalida;
-    }
-
-    public void setId(int id) {
-        this.id = id;    
-	}
-    
-    public boolean isFeriado() {
-        return feriado;
-    }
-
-    public void setFeriado(boolean feriado) {
-        this.feriado = feriado;
-    }
-    
-
+    public String getObservaciones() { return observaciones != null ? observaciones : ""; }
+    public void setObservaciones(String observaciones) { this.observaciones = observaciones != null ? observaciones : ""; }
 }

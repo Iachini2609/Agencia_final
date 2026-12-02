@@ -13,10 +13,26 @@ public class SueldoControlador {
 
     public SueldoControlador() {
         try {
-            conexion = DriverManager.getConnection("jdbc:sqlite:Agencia.db");
-        } catch (SQLException e) {
+            Class.forName("org.sqlite.JDBC");
+            conexion = DriverManager.getConnection(obtenerUrlSqlite());
+        } catch (ClassNotFoundException | SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    private String obtenerUrlSqlite() {
+        String ruta = ConfiguracionBD.obtenerRutaBD();
+        if (ruta == null || ruta.trim().isEmpty()) {
+            ruta = "Agencia.db";
+        }
+        ruta = ruta.trim().replace("\\", "/");
+        if (ruta.startsWith("jdbc:sqlite:")) {
+            return ruta;
+        }
+        if (ruta.startsWith("sqlite:")) {
+            ruta = ruta.substring("sqlite:".length());
+        }
+        return "jdbc:sqlite:" + ruta;
     }
 
     public void guardarOActualizarSueldo(Sueldo sueldo) {
@@ -57,7 +73,7 @@ public class SueldoControlador {
             e.printStackTrace();
         }
     }
-    
+
     public List<Sueldo> obtenerSueldosPorEmpleadoYPeriodo(int empleadoId, int desdeMes, int hastaMes, int anio) {
         Map<Integer, Sueldo> sueldoPorMes = new HashMap<>();
         String sql = "SELECT * FROM sueldos WHERE empleado_id = ? AND mes BETWEEN ? AND ? AND anio = ?";

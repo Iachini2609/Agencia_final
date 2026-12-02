@@ -14,11 +14,28 @@ public class AdministradorControlador {
 
     public AdministradorControlador() {
         try {
-            conexion = DriverManager.getConnection("jdbc:sqlite:Agencia.db");
+            Class.forName("org.sqlite.JDBC");
+            String ruta = obtenerUrlSqlite();
+            conexion = DriverManager.getConnection(ruta);
             crearTablaAdministradores(); // Verifica o crea la tabla al inicializar
-        } catch (SQLException e) {
+        } catch (ClassNotFoundException | SQLException e) {
             System.out.println("Error al conectar con la base de datos: " + e.getMessage());
         }
+    }
+
+    private String obtenerUrlSqlite() {
+        String ruta = ConfiguracionBD.obtenerRutaBD();
+        if (ruta == null || ruta.trim().isEmpty()) {
+            ruta = "Agencia.db";
+        }
+        ruta = ruta.trim().replace("\\", "/");
+        if (ruta.startsWith("jdbc:sqlite:")) {
+            return ruta;
+        }
+        if (ruta.startsWith("sqlite:")) {
+            ruta = ruta.substring("sqlite:".length());
+        }
+        return "jdbc:sqlite:" + ruta;
     }
 
     public Administrador buscarPorUsuarioYContrasenia(String usuario, String contrasenia) {

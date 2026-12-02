@@ -2,33 +2,45 @@ package Modelo;
 
 public class Empleado {
 
-    private int id; // ← nuevo campo
+    private int id;
     private String nombre;
     private String apellido;
     private String dni;
     private String contrasena;
+    private boolean sueldoFijo;
 
     public Empleado() {
     }
 
-    // Constructor sin ID (para insertar nuevos empleados)
+    // Constructor sin ID (compatibilidad)
     public Empleado(String nombre, String apellido, String dni, String contrasena) {
+        this(nombre, apellido, dni, contrasena, false);
+    }
+
+    // Constructor sin ID con sueldoFijo
+    public Empleado(String nombre, String apellido, String dni, String contrasena, boolean sueldoFijo) {
         this.nombre = nombre;
         this.apellido = apellido;
         this.dni = dni;
         this.contrasena = contrasena;
+        this.sueldoFijo = sueldoFijo;
     }
 
-    // Constructor con ID (para empleados ya existentes en la BD)
+    // Constructor con ID (compatibilidad)
     public Empleado(int id, String nombre, String apellido, String dni, String contrasena) {
+        this(id, nombre, apellido, dni, contrasena, false);
+    }
+
+    // Constructor completo con ID y sueldoFijo
+    public Empleado(int id, String nombre, String apellido, String dni, String contrasena, boolean sueldoFijo) {
         this.id = id;
         this.nombre = nombre;
         this.apellido = apellido;
         this.dni = dni;
         this.contrasena = contrasena;
+        this.sueldoFijo = sueldoFijo;
     }
 
-    // Getters y setters
     public int getId() {
         return id;
     }
@@ -67,5 +79,13 @@ public class Empleado {
 
     public void setContrasena(String contrasena) {
         this.contrasena = contrasena;
+    }
+
+    public boolean isSueldoFijo() {
+        return sueldoFijo;
+    }
+
+    public void setSueldoFijo(boolean sueldoFijo) {
+        this.sueldoFijo = sueldoFijo;
     }
 }

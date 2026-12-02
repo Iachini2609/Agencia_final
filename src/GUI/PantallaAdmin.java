@@ -1,251 +1,272 @@
 package GUI;
 
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Toolkit;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
-import javax.swing.SwingUtilities;
+import javax.swing.JSeparator;
+import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+
+import Controlador.ConfiguracionBD;
 
 public class PantallaAdmin extends JFrame {
 
 	private static final long serialVersionUID = 1L;
 	private JPanel contentPane;
-	private RegistrarEmpleado RegistrarEmpleado;
-	private GestionEmpleado GestionEmpleado;
-	private EditarEmpleado EditarEmpleado;
+	private RegistrarEmpleado panelRegistrar;
+	private GestionEmpleado panelGestion;
+	private EditarEmpleado panelEditar;
+	private CardLayout cardLayout;
+	private JPanel panelTarjetas;
 
-	
+	private JButton btnGestion;
+	private JButton btnRegistrar;
+	private JButton btnEditar;
+	private JButton botonActivo;
+
+	private final Color COLOR_SIDEBAR = new Color(175, 0, 10);
+	private final Color COLOR_BTN_NORMAL = new Color(240, 240, 240);
+	private final Color COLOR_BTN_HOVER = new Color(215, 215, 215);
+	private final Color COLOR_BTN_ACTIVO = Color.WHITE;
+
 	public PantallaAdmin() {
+		setTitle("Panel de Administración - Agencia");
 		setIconImage(Toolkit.getDefaultToolkit().getImage(PantallaAdmin.class.getResource("/imgenes/logo2.png")));
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-		setBounds(100, 100, 1179, 756);
+		setUndecorated(true);
+
+		java.awt.Rectangle pantallaUtil = java.awt.GraphicsEnvironment
+				.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+		setBounds(pantallaUtil);
 		setResizable(false);
-		setLocationRelativeTo(null);
 
-		// Este bloque se ejecuta cuando el usuario cierra la ventana
-		addWindowListener((WindowListener) new WindowAdapter() {
-		    @Override
-		    public void windowClosing(WindowEvent e) {
-		        Inicio inicio = new Inicio();
-	        inicio.setVisible(true);
-		    }
+		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowClosing(WindowEvent e) {
+				ConfiguracionBD.respaldoAutomaticoDiario();
+				Inicio inicio = new Inicio();
+				inicio.setVisible(true);
+			}
 		});
-		contentPane = new JPanel();
-		contentPane.setBorder(new EmptyBorder(5, 5, 5, 5));
+
+		contentPane = new JPanel(new BorderLayout());
+		contentPane.setBackground(Color.RED);
 		setContentPane(contentPane);
-		contentPane.setLayout(null);
-		
-		RegistrarEmpleado = new RegistrarEmpleado();
-		
-		JPanel panel = new JPanel();
-		panel.setBackground(Color.RED);
-		panel.setBounds(262, 0, 981, 730);
-		contentPane.add(panel);
-		panel.setLayout(null);
-		
-		JTabbedPane tabbedPane = new JTabbedPane(JTabbedPane.TOP);
-		tabbedPane.setBounds(0, 0, 920, 720);
-		if (!java.beans.Beans.isDesignTime()) {
-		    tabbedPane.setUI(new javax.swing.plaf.basic.BasicTabbedPaneUI() {
-		        @Override
-		        protected int calculateTabAreaHeight(int tabPlacement, int runCount, int maxTabHeight) {
-		            return 0;
-		        }
-		    });
-		}
-		panel.add(tabbedPane);
-		
-		
-		JPanel panel_1 = new JPanel();
-		panel_1.setBounds(0, 0, 265, 720);
-		contentPane.add(panel_1);
-		panel_1.setBackground(new Color(235, 0, 0));
-		panel_1.setLayout(null);
-		
+
+		// ================== BARRA SUPERIOR (MINIMIZAR Y CERRAR) ==================
+		JPanel barraSuperior = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 3));
+		barraSuperior.setBackground(new Color(130, 0, 8));
+
+		JButton btnMin = new JButton("—");
+		btnMin.setForeground(Color.WHITE);
+		btnMin.setBackground(new Color(160, 0, 10));
+		btnMin.setFocusPainted(false);
+		btnMin.setBorder(BorderFactory.createEmptyBorder(3, 12, 3, 12));
+		btnMin.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btnMin.addActionListener(e -> setState(JFrame.ICONIFIED));
+
+		JButton btnCerrar = new JButton("✕");
+		btnCerrar.setForeground(Color.WHITE);
+		btnCerrar.setBackground(new Color(160, 0, 10));
+		btnCerrar.setFocusPainted(false);
+		btnCerrar.setBorder(BorderFactory.createEmptyBorder(3, 12, 3, 12));
+		btnCerrar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btnCerrar.addActionListener(e -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
+
+		barraSuperior.add(btnMin);
+		barraSuperior.add(btnCerrar);
+		contentPane.add(barraSuperior, BorderLayout.NORTH);
+
+		// ================== MENÚ LATERAL IZQUIERDO ==================
+		JPanel panelMenu = new JPanel(new BorderLayout());
+		panelMenu.setPreferredSize(new Dimension(270, 0));
+		panelMenu.setBackground(COLOR_SIDEBAR);
+		panelMenu.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 3, new Color(120, 0, 5)));
+		contentPane.add(panelMenu, BorderLayout.WEST);
+
+		JPanel menuSuperior = new JPanel();
+		menuSuperior.setLayout(new BoxLayout(menuSuperior, BoxLayout.Y_AXIS));
+		menuSuperior.setBackground(COLOR_SIDEBAR);
+		menuSuperior.setBorder(new EmptyBorder(18, 20, 10, 20));
+
 		ImageIcon originalIcon = new ImageIcon(Inicio.class.getResource("/imgenes/logo hd.png"));
-		Image originalImage = originalIcon.getImage();
+		Image scaledImage = originalIcon.getImage().getScaledInstance(190, 190, Image.SCALE_SMOOTH);
+		JLabel lblLogo = new JLabel(new ImageIcon(scaledImage));
+		lblLogo.setAlignmentX(CENTER_ALIGNMENT);
+		menuSuperior.add(lblLogo);
 
-		// Escalamos suavemente
-		Image scaledImage = originalImage.getScaledInstance(250, 250, Image.SCALE_SMOOTH);
-		ImageIcon iconoEscalado = new ImageIcon(scaledImage);
-		
-		JLabel lbl_logo = new JLabel(iconoEscalado);
-		lbl_logo.setBounds(10, 10, 245, 184);
-		panel_1.add(lbl_logo);
-		
-		JButton btn_gestionEmpleado = new JButton("Gestion Empleado");
-		btn_gestionEmpleado.setIcon(new ImageIcon(PantallaAdmin.class.getResource("/imgenes/icono empleado.png")));
-		btn_gestionEmpleado.setBackground(new Color(240, 240, 240)); // gris claro
-		btn_gestionEmpleado.setForeground(Color.BLACK);
-		btn_gestionEmpleado.setFocusPainted(false);
-		btn_gestionEmpleado.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-		btn_gestionEmpleado.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		menuSuperior.add(Box.createVerticalStrut(6));
 
-		btn_gestionEmpleado.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				tabbedPane.setSelectedIndex(1);
+		JLabel lblSubtitulo = new JLabel("ADMINISTRADOR");
+		lblSubtitulo.setForeground(new Color(255, 225, 225));
+		lblSubtitulo.setFont(new Font("Segoe UI", Font.BOLD, 14));
+		lblSubtitulo.setAlignmentX(CENTER_ALIGNMENT);
+		menuSuperior.add(lblSubtitulo);
 
+		menuSuperior.add(Box.createVerticalStrut(14));
+
+		JSeparator sepSup = new JSeparator();
+		sepSup.setForeground(new Color(255, 180, 180));
+		sepSup.setMaximumSize(new Dimension(230, 2));
+		menuSuperior.add(sepSup);
+
+		menuSuperior.add(Box.createVerticalStrut(20));
+
+		btnGestion = crearBotonMenu("Gestión Empleado", "/imgenes/icono empleado.png");
+		btnRegistrar = crearBotonMenu("Registrar Empleado", "/imgenes/icono de crear cuenta.png");
+		btnEditar = crearBotonMenu("Editar Empleado", "/imgenes/icono de registrarse.png");
+
+		menuSuperior.add(btnGestion);
+		menuSuperior.add(Box.createVerticalStrut(12));
+		menuSuperior.add(btnRegistrar);
+		menuSuperior.add(Box.createVerticalStrut(12));
+		menuSuperior.add(btnEditar);
+
+		panelMenu.add(menuSuperior, BorderLayout.NORTH);
+
+		JPanel menuInferior = new JPanel();
+		menuInferior.setLayout(new BoxLayout(menuInferior, BoxLayout.Y_AXIS));
+		menuInferior.setBackground(COLOR_SIDEBAR);
+		menuInferior.setBorder(new EmptyBorder(10, 20, 24, 20));
+
+		JSeparator sepInf = new JSeparator();
+		sepInf.setForeground(new Color(255, 180, 180));
+		sepInf.setMaximumSize(new Dimension(230, 2));
+		menuInferior.add(sepInf);
+
+		menuInferior.add(Box.createVerticalStrut(16));
+
+		JButton btnCrearAdmin = crearBotonMenu("Crear Admin", "/imgenes/Icono de Masculino.png");
+		JButton btnCerrarSesion = crearBotonMenu("Cerrar Sesión", "/imgenes/icono de volver.png");
+
+		menuInferior.add(btnCrearAdmin);
+		menuInferior.add(Box.createVerticalStrut(12));
+		menuInferior.add(btnCerrarSesion);
+
+		panelMenu.add(menuInferior, BorderLayout.SOUTH);
+
+		// ================== ÁREA DE CONTENIDO DERECHA ==================
+		cardLayout = new CardLayout();
+		panelTarjetas = new JPanel(cardLayout);
+		panelTarjetas.setBackground(Color.RED);
+		contentPane.add(panelTarjetas, BorderLayout.CENTER);
+
+		panelRegistrar = new RegistrarEmpleado();
+		panelGestion = new GestionEmpleado();
+		panelEditar = new EditarEmpleado();
+
+		panelTarjetas.add(panelRegistrar, "REGISTRAR");
+		panelTarjetas.add(panelGestion, "GESTION");
+		panelTarjetas.add(panelEditar, "EDITAR");
+
+		btnGestion.addActionListener(e -> {
+			panelGestion.recargarEmpleados();
+			cardLayout.show(panelTarjetas, "GESTION");
+			marcarBotonActivo(btnGestion);
+		});
+
+		btnRegistrar.addActionListener(e -> {
+			cardLayout.show(panelTarjetas, "REGISTRAR");
+			marcarBotonActivo(btnRegistrar);
+		});
+
+		btnEditar.addActionListener(e -> {
+			panelEditar.cargarEmpleadosEnCombo();
+			cardLayout.show(panelTarjetas, "EDITAR");
+			marcarBotonActivo(btnEditar);
+		});
+
+		btnCrearAdmin.addActionListener(e -> {
+			CrearAdminDialog dialog = new CrearAdminDialog(this);
+			dialog.setVisible(true);
+		});
+
+		btnCerrarSesion.addActionListener(e -> {
+			ConfiguracionBD.respaldoAutomaticoDiario();
+			dispose();
+			Inicio inicio = new Inicio();
+			inicio.setVisible(true);
+		});
+
+		cardLayout.show(panelTarjetas, "GESTION");
+		marcarBotonActivo(btnGestion);
+	}
+
+	private JPanel envolverCentrado(JPanel interno, int ancho, int alto) {
+		interno.setPreferredSize(new Dimension(ancho, alto));
+		JPanel contenedor = new JPanel(new GridBagLayout());
+		contenedor.setBackground(Color.RED);
+		contenedor.add(interno);
+		return contenedor;
+	}
+
+	private JButton crearBotonMenu(String texto, String rutaIcono) {
+		JButton btn = new JButton(texto);
+		btn.setIcon(new ImageIcon(PantallaAdmin.class.getResource(rutaIcono)));
+		btn.setFont(new Font("Segoe UI", Font.BOLD, 15));
+		btn.setHorizontalAlignment(SwingConstants.LEFT);
+		btn.setIconTextGap(12);
+		btn.setAlignmentX(CENTER_ALIGNMENT);
+		btn.setPreferredSize(new Dimension(230, 44));
+		btn.setMaximumSize(new Dimension(230, 44));
+		btn.setBackground(COLOR_BTN_NORMAL);
+		btn.setForeground(Color.BLACK);
+		btn.setFocusPainted(false);
+		btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btn.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createLineBorder(new Color(90, 0, 5), 2),
+				BorderFactory.createEmptyBorder(0, 12, 0, 10)));
+
+		btn.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				if (btn != botonActivo) {
+					btn.setBackground(COLOR_BTN_HOVER);
+				}
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				if (btn != botonActivo) {
+					btn.setBackground(COLOR_BTN_NORMAL);
+				}
 			}
 		});
-		btn_gestionEmpleado.setBounds(21, 232, 223, 39);
-		btn_gestionEmpleado.setFont(new Font("Tahoma", Font.BOLD, 18));
-		btn_gestionEmpleado.addMouseListener(new MouseAdapter() {
-		    public void mouseEntered(MouseEvent e) {
-		    	btn_gestionEmpleado.setBackground(new Color(60, 63, 65)); // gris oscuro
-		    	btn_gestionEmpleado.setForeground(Color.WHITE);
-		    }
 
-		    public void mouseExited(MouseEvent e) {
-		    	btn_gestionEmpleado.setBackground(new Color(240, 240, 240)); // gris claro
-		    	btn_gestionEmpleado.setForeground(Color.BLACK);
-		    }
-		});
-		panel_1.add(btn_gestionEmpleado);
-		
-		JButton btn_registrarEmpleado = new JButton("Registrar Empleado");
-		btn_registrarEmpleado.setIcon(new ImageIcon(PantallaAdmin.class.getResource("/imgenes/icono de crear cuenta.png")));
-		btn_registrarEmpleado.setBackground(new Color(240, 240, 240)); // gris claro
-		btn_registrarEmpleado.setForeground(Color.BLACK);
-		btn_registrarEmpleado.setFocusPainted(false);
-		btn_registrarEmpleado.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-		btn_registrarEmpleado.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn_registrarEmpleado.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				tabbedPane.setSelectedIndex(0);
-				
-			}
-		});
-		btn_registrarEmpleado.setFont(new Font("Tahoma", Font.BOLD, 18));
-		btn_registrarEmpleado.setBounds(21, 281, 223, 39);
-		btn_registrarEmpleado.addMouseListener(new MouseAdapter() {
-		    public void mouseEntered(MouseEvent e) {
-		    	btn_registrarEmpleado.setBackground(new Color(60, 63, 65)); // gris oscuro
-		    	btn_registrarEmpleado.setForeground(Color.WHITE);
-		    }
+		return btn;
+	}
 
-		    public void mouseExited(MouseEvent e) {
-		    	btn_registrarEmpleado.setBackground(new Color(240, 240, 240)); // gris claro
-		    	btn_registrarEmpleado.setForeground(Color.BLACK);
-		    }
-		});
-		panel_1.add(btn_registrarEmpleado);
-		
-		JButton btn_cerrarSesion = new JButton("Cerrar Sesion");
-		btn_cerrarSesion.setIcon(new ImageIcon(PantallaAdmin.class.getResource("/imgenes/icono de volver.png")));
-		btn_cerrarSesion.setBackground(new Color(240, 240, 240)); // gris claro
-		btn_cerrarSesion.setForeground(Color.BLACK);
-		btn_cerrarSesion.setFocusPainted(false);
-		btn_cerrarSesion.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-		btn_cerrarSesion.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn_cerrarSesion.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				JFrame ventanaActual = (JFrame) SwingUtilities.getWindowAncestor(btn_cerrarSesion);
-				ventanaActual.dispose(); // Cierra la pantalla de administrador
-				Inicio inicio = new Inicio(); // Crear nueva pantalla de inicio
-				inicio.setVisible(true); // Mostrarla
-			}
-		});
-		btn_cerrarSesion.setFont(new Font("Tahoma", Font.BOLD, 18));
-		btn_cerrarSesion.setBounds(21, 639, 223, 39);
-		btn_cerrarSesion.addMouseListener(new MouseAdapter() {
-		    public void mouseEntered(MouseEvent e) {
-		    	btn_cerrarSesion.setBackground(new Color(60, 63, 65)); // gris oscuro
-		    	btn_cerrarSesion.setForeground(Color.WHITE);
-		    }
-
-		    public void mouseExited(MouseEvent e) {
-		    	btn_cerrarSesion.setBackground(new Color(240, 240, 240)); // gris claro
-		    	btn_cerrarSesion.setForeground(Color.BLACK);
-		    }
-		});
-		
-		panel_1.add(btn_cerrarSesion);
-		
-		JButton btn_CrearAdmin = new JButton("Crear Admin");
-		btn_CrearAdmin.setIcon(new ImageIcon(PantallaAdmin.class.getResource("/imgenes/Icono de Masculino.png")));
-		btn_CrearAdmin.addActionListener(e -> {
-		    CrearAdminDialog dialog = new CrearAdminDialog(null); // pasá tu frame si lo tenés
-		    dialog.setVisible(true);
-		});
-		btn_CrearAdmin.setForeground(Color.BLACK);
-		btn_CrearAdmin.setFont(new Font("Tahoma", Font.BOLD, 18));
-		btn_CrearAdmin.setFocusPainted(false);
-		btn_CrearAdmin.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn_CrearAdmin.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-		btn_CrearAdmin.setBackground(new Color(240, 240, 240)); // gris claro
-		btn_CrearAdmin.setBounds(21, 544, 223, 39);
-		btn_CrearAdmin.addMouseListener(new MouseAdapter() {
-		    public void mouseEntered(MouseEvent e) {
-		    	btn_CrearAdmin.setBackground(new Color(60, 63, 65)); // gris oscuro
-		    	btn_CrearAdmin.setForeground(Color.WHITE);
-		    }
-
-		    public void mouseExited(MouseEvent e) {
-		    	btn_CrearAdmin.setBackground(new Color(240, 240, 240)); // gris claro
-		    	btn_CrearAdmin.setForeground(Color.BLACK);
-		    }
-		});
-		panel_1.add(btn_CrearAdmin);
-		
-		JButton btn_editarEmpleado = new JButton("Editar Empleado");
-		btn_editarEmpleado.setIcon(new ImageIcon(PantallaAdmin.class.getResource("/imgenes/icono de registrarse.png")));
-		btn_editarEmpleado.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				tabbedPane.setSelectedIndex(2);
-			}
-		});
-		btn_editarEmpleado.setForeground(Color.BLACK);
-		btn_editarEmpleado.setFont(new Font("Tahoma", Font.BOLD, 18));
-		btn_editarEmpleado.setFocusPainted(false);
-		btn_editarEmpleado.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn_editarEmpleado.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-		btn_editarEmpleado.setBackground(new Color(240, 240, 240));
-		btn_editarEmpleado.setBounds(21, 330, 223, 39);
-		btn_editarEmpleado.addMouseListener(new MouseAdapter() {
-		    public void mouseEntered(MouseEvent e) {
-		    	btn_editarEmpleado.setBackground(new Color(60, 63, 65)); // gris oscuro
-		    	btn_editarEmpleado.setForeground(Color.WHITE);
-		    }
-
-		    public void mouseExited(MouseEvent e) {
-		    	btn_editarEmpleado.setBackground(new Color(240, 240, 240)); // gris claro
-		    	btn_editarEmpleado.setForeground(Color.BLACK);
-		    }
-		});
-		panel_1.add(btn_editarEmpleado);
-		
-		
-		
-		RegistrarEmpleado = new RegistrarEmpleado();
-		tabbedPane.addTab("Registrar Empleado", RegistrarEmpleado);
-
-		GestionEmpleado = new GestionEmpleado();
-		tabbedPane.addTab("Gestion Empleados", GestionEmpleado);
-
-		EditarEmpleado = new EditarEmpleado();
-		tabbedPane.addTab("Editar Empleados", EditarEmpleado);
-		
-		// Esta línea selecciona por defecto la pestaña de Gestión Empleados
-		tabbedPane.setSelectedIndex(1);
-		
-		
-
+	private void marcarBotonActivo(JButton seleccionado) {
+		if (botonActivo != null) {
+			botonActivo.setBackground(COLOR_BTN_NORMAL);
+			botonActivo.setBorder(BorderFactory.createCompoundBorder(
+					BorderFactory.createLineBorder(new Color(90, 0, 5), 2),
+					BorderFactory.createEmptyBorder(0, 12, 0, 10)));
+		}
+		botonActivo = seleccionado;
+		botonActivo.setBackground(COLOR_BTN_ACTIVO);
+		botonActivo.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(2, 6, 2, 2, Color.YELLOW),
+				BorderFactory.createEmptyBorder(0, 8, 0, 10)));
 	}
 }
